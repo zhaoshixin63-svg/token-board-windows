@@ -1,0 +1,65 @@
+name: Publish Token Board v2.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v2.0.0.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'zhaoshixin63-svg/token-board-windows' && github.event.before == 'b21d24a372468285843d182f7d0930b8d88e6b6c'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SOURCE: b21d24a372468285843d182f7d0930b8d88e6b6c
+      ZIP: token-board-windows-v2.0.0.zip
+    steps:
+      - name: Package the reviewed v2.0.0 commit and test the unpacked files
+        run: |
+          set -euo pipefail
+          git init source
+          git -C source fetch --depth=1 https://github.com/zhaoshixin63-svg/token-board-windows.git "$SOURCE"
+          test "$(git -C source rev-parse FETCH_HEAD)" = "$SOURCE"
+          git -C source archive --format=zip --prefix=token-board-windows-v2/ "$SOURCE" -- . ':(exclude).github' > "$ZIP"
+          unzip -q "$ZIP"
+          cd token-board-windows-v2
+          test "$(find . -type f | wc -l)" -eq 27
+          test "$(node -p "require('./plugins/token-board/.codex-plugin/plugin.json').version")" = '2.0.0'
+          test -f install.cmd
+          node --test tests/*.test.cjs
+          cd ..
+          sha256sum "$ZIP" > "$ZIP.sha256"
+          cat > notes.md <<'NOTES'
+          ## 双星协作 · Windows 正式版
+          
+          Token Board 2.0 将 Antigravity（Gemini）和 ChatGPT（Codex）接入同一面板，无需 Claude。保留 v1 的上下文、模型额度、生成速度、历史用量、费用参考和会话内快照。
+          
+          ### 安装与升级
+          
+          在下方 **Assets** 下载 **token-board-windows-v2.0.0.zip**。可用同名 `.sha256` 文件核对下载内容。
+          
+          - **首次安装**：将压缩包完整解压到固定目录，保留隐藏目录，双击 `install.cmd`。
+          - **从 v1 升级**：先关闭旧面板，备份原安装目录。把新版文件夹里的全部内容复制到原安装目录，确保 `install.cmd` 仍在原位置，再运行它。若想换目录，请先用旧版的 `uninstall.cmd` 移除原插件及配套市场，保留本地统计和设置。
+          - **使用**：重开 ChatGPT 桌面端，在新的本地 Codex 对话里输入「打开双星协作看板」，或直接运行 `open.cmd`。
+          
+          需要 Windows、支持本地插件的 ChatGPT 桌面端、Node.js 24+、Codex CLI 和 Microsoft Edge。双端协作另需安装并登录 [Antigravity CLI](https://antigravity.google/docs/getting-started/?app=antigravity&tab=cli)。安装包不含第三方 CLI。
+          
+          ### 新增功能
+          
+          - 通过可旋转星盘查看任务交接和近期会话，支持全屏与小窗。三个圆环显示 Gemini、Codex 额度和上下文余量。
+          - 支持按余量自动分工、双向交接、Gemini 复核及单端执行。任务可排队、取消和核对预期文字。
+          - 可查看消耗速率和预计耗尽时间。可选局域网只读监控默认关闭，链接有效期 30 分钟。
+          - 项目模式支持确认后另存一份 Markdown，并回读校验，不覆盖原文件。
+          
+          派单会将你填写的任务和上游结果发送给所选服务，并使用相应账号额度。文字匹配只检查预期片段，不能替代人工审阅。
+          
+          [使用说明](https://github.com/zhaoshixin63-svg/token-board-windows/blob/v2.0.0/使用说明.md) · [版本差异](https://github.com/zhaoshixin63-svg/token-board-windows/compare/v1.0.0...v2.0.0) · [致谢及许可](https://github.com/zhaoshixin63-svg/token-board-windows/blob/v2.0.0/THIRD_PARTY_NOTICES.md)
+          NOTES
+      - name: Upload the ZIP and checksum before making the release public
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: zhaoshixin63-svg/token-board-windows
+        run: |
+          set -euo pipefail
+          gh release create v2.0.0 "$ZIP" "$ZIP.sha256" --draft --target "$SOURCE" --title "Token Board v2.0.0 · 双星协作（Windows）" --notes-file notes.md
+          gh release edit v2.0.0 --draft=false --prerelease=false --latest
