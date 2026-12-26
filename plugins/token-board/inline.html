@@ -1,0 +1,40 @@
+<div id="tb-local-view" class="card tabular-nums">
+<style>
+#tb-local-view{padding:16px;color:var(--foreground)}#tb-local-view .tb-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:8px 0}#tb-local-view .tb-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}#tb-local-view .tb-track{height:10px;border-radius:8px;background:var(--muted);overflow:hidden}#tb-local-view .tb-track i{background:var(--viz-series-1);height:100%;display:block}#tb-local-view .tb-ring{height:26px;width:26px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:6px;mask:radial-gradient(transparent 48%,black 50%)}#tb-local-view small{color:var(--muted-foreground)}
+</style>
+<div class="tb-row"><h3>Token 看板</h3><span data-role="pool"></span></div>
+<small data-role="stamp"></small>
+<div class="tb-tabs"></div><div data-role="body"></div>
+<script>
+(()=>{
+const root=document.getElementById('tb-local-view'),q=k=>root.querySelector('[data-role="'+k+'"]'),s=__TOKEN_BOARD_JSON__
+const fmt=n=>n==null?'未提供':n.toLocaleString('zh-CN',{maximumFractionDigits:2}),dt=t=>new Date(t).toLocaleString('zh-CN',{hour12:false})
+const rows=q('body'),a=s.local,x=a?.last,v=a?.latestCompleted,ps=s.account?.pools||[],n=ps.flatMap(p=>p.windows.filter(w=>w.left!=null&&(!w.reset||w.reset*1000>s.time)).map(w=>w.left))
+q('stamp').textContent='快照 · '+dt(s.time)
+const ring=document.createElement('i'),low=ps.some(p=>p.stop)?0:n.length?Math.min(...n):null
+ring.className='tb-ring'
+ring.style.background='conic-gradient(var(--viz-series-1) '+(low||0)+'%,var(--muted) 0)'
+q('pool').append(ring,low==null?'额度未知':(low<=s.warnBelow?'低额度 · ':'')+'最低余量 '+fmt(low)+'%')
+const line=(title,value)=>{let row=document.createElement('div');row.className='tb-row';let k=document.createElement('span'),b=document.createElement('strong');k.textContent=title;b.textContent=value;row.append(k,b);rows.append(row)}
+function show(i){
+ rows.replaceChildren()
+ root.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+ if(!i){
+ if(!x){line('会话','暂无已完成请求');return}
+ line(x.model,fmt(x.n)+' / '+fmt(x.budget))
+ let bar=document.createElement('div'),fill=document.createElement('i');bar.className='tb-track';fill.style.width=(x.budget?Math.min(100,x.n/x.budget*100):0)+'%';bar.append(fill);rows.append(bar)
+ line('估计剩余 Token',fmt(a.remaining));line('监控目标',a.goal?fmt(a.goal):'自动');line('会话累计 Token',fmt(a.total))
+ }else if(i===1){
+ if(!ps.length)line('额度','未提供')
+ for(let p of ps){line('额度池',p.id+(p.stop?' · 已达限制':''));for(let m of new Set([300,10080,...p.windows.map(w=>w.minutes)])){
+ let w=p.windows.find(x=>x.minutes===m)
+ line(m===300?'5 小时':m===10080?'每周':m+' 分钟',w?.left==null?'未提供':w.reset&&w.reset*1000<s.time?'需刷新':fmt(w.left)+'%'+(w.reset?' · '+dt(w.reset*1000)+' 重置':''))
+ }}
+ }else if(i===2){line('最近完成模型',v?.model||'未提供');line('整轮平均 Token / 秒',fmt(v?.tokensPerSecond));line('首字延迟（毫秒）',fmt(v?.firstTokenMs));line('整轮耗时（毫秒）',fmt(v?.ms));line('输出 Token',fmt(v?.output))}
+ else{line('账号累计 Token',fmt(s.account?.lifetime));for(let d of s.account?.days||[])line(d.date,fmt(d.n))}
+}
+;['上下文','额度池','速度','账号用量'].forEach((label,i)=>{let b=document.createElement('button');b.className='btn';b.textContent=label;b.onclick=()=>show(i);root.querySelector('.tb-tabs').append(b)})
+show(0)
+})()
+</script>
+</div>

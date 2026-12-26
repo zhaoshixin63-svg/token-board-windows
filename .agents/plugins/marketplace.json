@@ -1,0 +1,1 @@
+{"name":"token-board-local","interface":{"displayName":"本地工具 · Token 看板"},"plugins":[{"name":"token-board","source":{"source":"local","path":"./plugins/token-board"},"policy":{"installation":"AVAILABLE","authentication":"ON_INSTALL"},"category":"Productivity"}]}

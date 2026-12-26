@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>上下文查看器与 Token 看板</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="logo">
+          <svg
+            viewBox="0 0 32 32"
+            width="27"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+          >
+            <path d="M4 21V11M12 26V6M20 20V12M28 23V9" />
+          </svg>
+        </div>
+        <strong>Token 看板</strong><span class="sub" id="stamp">读取中…</span>
+        <div class="spacer"></div>
+        <button id="pool" class="flat">额度</button><button id="refresh">↻ 刷新</button
+        ><button id="theme" title="切换外观">跟随系统</button>
+      </div>
+      <nav class="wrap" id="tabs"></nav>
+    </header>
+    <main class="wrap">
+      <div id="warn" role="alert"></div>
+      <section id="pools" hidden></section>
+      <div id="threadBar">
+        <select id="thread" aria-label="选择会话"></select
+        ><span class="sub" id="scope"></span>
+      </div>
+      <div id="pages">
+        <article id="overview"></article>
+        <article hidden id="models"></article>
+        <article hidden id="speed"></article>
+        <article hidden id="usage"></article>
+        <article hidden id="cost"></article>
+      </div>
+      <footer id="foot"></footer>
+    </main>
+    <div id="toast" role="status"></div>
+    <input type="file" hidden id="upload" accept=".json,application/json" />
+  </body>
+</html>
