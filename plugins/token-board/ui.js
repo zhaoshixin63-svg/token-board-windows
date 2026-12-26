@@ -31,8 +31,7 @@ const sum = (a, f) => a.reduce((n, x) => n + f(x), 0),
   mean = (a) => (a.length ? sum(a, (x) => x) / a.length : null);
 const stat = (title, value, unit = '') =>
   `<div class="stat"><span class="sub">${title}</span><b>${value}</b><small>${unit}</small></div>`;
-const card = (title, body) =>
-  `<section class="card">${title ? `<h2>${title}</h2>` : ''}${body}</section>`;
+const card = (title, body) => `<section class="card">${title ? `<h2>${title}</h2>` : ''}${body}</section>`;
 const table = (labels, rows) =>
   `<div class="scroll"><table><thead><tr>${labels
     .split('|')
@@ -50,13 +49,14 @@ const pick = (id, labels, current) =>
     )
     .join('')}</div>`;
 const tabs = {
+  duo: '双星协作',
   overview: '会话概览',
   models: '模型与上下文',
   speed: '生成速度',
   usage: '用量历史',
   cost: '费用参考',
 };
-let tab = 'overview',
+let tab = 'duo',
   source = 'here',
   period = '30',
   chosen = '',
@@ -233,9 +233,7 @@ function speeds() {
       '本机最近 30 轮',
       table(
         '时间|模型|Token / 秒|首字延迟|总耗时|输出 Token',
-        a
-          .slice(0, 30)
-          .map((y) => [time(y.at), esc(y.model), fmt(speed(y)), sec(y.tt), sec(y.ms), fmt(y.o)]),
+        a.slice(0, 30).map((y) => [time(y.at), esc(y.model), fmt(speed(y)), sec(y.tt), sec(y.ms), fmt(y.o)]),
       ),
     )
   );
@@ -358,10 +356,7 @@ const prices = {
 function amount(r, p) {
   let [i, c, w, o] = r.long;
   return (
-    ((r.i - r.c - r.w + i - c - w) * p[0] +
-      (r.c + c) * p[1] +
-      (r.o + o * 0.5) * p[2] +
-      (r.w + w) * p[3]) /
+    ((r.i - r.c - r.w + i - c - w) * p[0] + (r.c + c) * p[1] + (r.o + o * 0.5) * p[2] + (r.w + w) * p[3]) /
     1e6
   );
 }
@@ -372,8 +367,7 @@ function cost() {
     rates = { ...prices, ...pref.prices },
     covered = rows.filter((x) => rates[x.model]),
     n = sum(covered, (x) => amount(x, rates[x.model]));
-  let compare =
-    period === 'month' && pref.monthly != null && covered.length === rows.length && rows.length;
+  let compare = period === 'month' && pref.monthly != null && covered.length === rows.length && rows.length;
   return (
     card(
       '本机用量 · API 费用参考',
@@ -414,10 +408,7 @@ function draw() {
   theme();
   quota();
   $('tabs').innerHTML = Object.entries(tabs)
-    .map(
-      ([id, label]) =>
-        `<button data-tab="${id}" class="${tab === id ? 'active' : ''}">${label}</button>`,
-    )
+    .map(([id, label]) => `<button data-tab="${id}" class="${tab === id ? 'active' : ''}">${label}</button>`)
     .join('');
   if (!$('thread').matches(':focus'))
     $('thread').innerHTML =
@@ -428,14 +419,12 @@ function draw() {
         )
         .join('') || '<option>无匹配桌面会话</option>';
   $('scope').textContent =
-    (s.scope ? '已按会话账号隔离' : '缺少账号标识 · 仅未归属记录') +
-    '　·　' +
-    s.choices.length +
-    ' 个会话';
+    (s.scope ? '已按会话账号隔离' : '缺少账号标识 · 仅未归属记录') + '　·　' + s.choices.length + ' 个会话';
   for (let k of Object.keys(tabs)) $(k).hidden = k !== tab;
-  $(tab).innerHTML = { overview, models, speed: speeds, usage, cost }[tab]();
+  if (tab === 'duo') twin.mount();
+  else $(tab).innerHTML = { overview, models, speed: speeds, usage, cost }[tab]();
   $('foot').textContent =
-    '本地会话每 8 秒读取一次 · 账号每 5 分钟刷新 · 数据只在本机处理 · 关闭面板后服务自动退出';
+    '本地会话每 8 秒读取一次 · 账号每 5 分钟刷新 · 双星任务经确认后发送给对应服务 · 关闭面板后服务自动退出';
 }
 async function load(force = false) {
   if (loading) return;
@@ -491,6 +480,7 @@ async function save(next) {
 async function click(e) {
   let b = e.target.closest('button');
   if (!b || !s) return;
+  if (b.dataset.duo) return twin.action(b);
   let d = b.dataset,
     next = structuredClone(pref);
   if (b.id === 'pool') {
@@ -499,6 +489,7 @@ async function click(e) {
     return;
   }
   if (b.id === 'refresh') {
+    if (tab === 'duo') void api('sync-ag').catch((e) => notify(e.message));
     await load(true);
     await refresh();
     draw();

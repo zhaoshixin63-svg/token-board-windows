@@ -3,9 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>上下文查看器与 Token 看板</title>
+    <title>Token Board 2.0 · 双星协作</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="duo.css" />
+    <script defer src="orbit.js"></script>
     <script defer src="ui.js"></script>
+    <script defer src="duo.js"></script>
   </head>
   <body>
     <header>
@@ -22,7 +25,7 @@
             <path d="M4 21V11M12 26V6M20 20V12M28 23V9" />
           </svg>
         </div>
-        <strong>Token 看板</strong><span class="sub" id="stamp">读取中…</span>
+        <strong>Token 看板 2.0</strong><span class="sub" id="stamp">读取中…</span>
         <div class="spacer"></div>
         <button id="pool" class="flat">额度</button><button id="refresh">↻ 刷新</button
         ><button id="theme" title="切换外观">跟随系统</button>
@@ -37,7 +40,8 @@
         ><span class="sub" id="scope"></span>
       </div>
       <div id="pages">
-        <article id="overview"></article>
+        <article id="duo"></article>
+        <article hidden id="overview"></article>
         <article hidden id="models"></article>
         <article hidden id="speed"></article>
         <article hidden id="usage"></article>

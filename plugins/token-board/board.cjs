@@ -63,8 +63,7 @@ function settings(a) {
   b.monthly = a.monthly;
   if (['auto', 'light', 'dark'].includes(a.theme)) b.theme = a.theme;
   for (let [k, v] of Object.entries(a.goals || {})) {
-    if (!validModel(k) || !validNum(v) || v < 1 || v > 100000000)
-      throw Error('目标应为 1 至 1 亿的整数');
+    if (!validModel(k) || !validNum(v) || v < 1 || v > 100000000) throw Error('目标应为 1 至 1 亿的整数');
     b.goals[k] = v;
   }
   for (let [k, v] of Object.entries(a.prices || {})) {
@@ -80,7 +79,7 @@ function settings(a) {
   return b;
 }
 const defaults = settings({ warn: 15, monthly: null });
-async function serve(test = false) {
+async function serve(test = false, project = null) {
   await d.scan();
   let token = key(),
     origin,
@@ -92,6 +91,7 @@ async function serve(test = false) {
     device = d.hash(key());
     d.save(file('device'), device);
   }
+  const duo = require('./hub.cjs').hub(() => ({ local: d.state(), acc }), project);
   const server = http.createServer(async (req, res) => {
     const reply = (v, status = 200, type = 'application/json') => {
       res.writeHead(status, {
@@ -106,6 +106,12 @@ async function serve(test = false) {
     };
     try {
       if ('http://' + req.headers.host !== origin) return reply({}, 403);
+      if (req.method === 'GET' && ['/orbit.js', '/duo.js', '/duo.css'].includes(req.url))
+        return reply(
+          fs.readFileSync(path.join(__dirname, req.url.slice(1))),
+          200,
+          req.url.endsWith('css') ? 'text/css' : 'text/javascript',
+        );
       if (req.method === 'GET' && ['/', '/ui.js', '/style.css'].includes(req.url)) {
         const [name, type] =
           req.url === '/'
@@ -115,11 +121,7 @@ async function serve(test = false) {
               : ['style.css', 'text/css'];
         return reply(fs.readFileSync(path.join(__dirname, name)), 200, type);
       }
-      if (
-        req.method !== 'POST' ||
-        req.headers['x-token-board'] !== token ||
-        req.headers.origin !== origin
-      )
+      if (req.method !== 'POST' || req.headers['x-token-board'] !== token || req.headers.origin !== origin)
         return reply({}, 403);
       let buf = [],
         size = 0;
@@ -130,6 +132,9 @@ async function serve(test = false) {
       }
       let body = JSON.parse(Buffer.concat(buf).toString() || '{}');
       last = Date.now();
+      if (req.url === '/duo') duo.observe();
+      const twinResult = await duo.route(req.url, body);
+      if (twinResult !== undefined) return reply(twinResult);
       if (req.url === '/refresh') {
         if (!promise) promise = d.cloud().finally(() => (promise = null));
         acc = await promise;
@@ -149,8 +154,7 @@ async function serve(test = false) {
         d.save(prefs, b);
         return reply(b);
       }
-      if (req.url === '/data')
-        return reply({ ...s, device, acc, imports, prefs: d.read(prefs, defaults) });
+      if (req.url === '/data') return reply({ ...s, device, acc, imports, prefs: d.read(prefs, defaults) });
       if (req.url === '/export') {
         if (!s.scope) throw Error('缺少账号标识，无法安全导出');
         return reply({ format: 1, scope: s.scope, device, rows: s.rows });
@@ -159,8 +163,7 @@ async function serve(test = false) {
         if (body.device === device) throw Error('文件来自本机');
         let rows = sanitizedRows(body, s.scope),
           combined = new Map(imports.map((x) => [x.id, x]));
-        for (let r of rows)
-          if (!combined.has(r.id) || combined.get(r.id).at <= r.at) combined.set(r.id, r);
+        for (let r of rows) if (!combined.has(r.id) || combined.get(r.id).at <= r.at) combined.set(r.id, r);
         d.save(db, [...combined.values()]);
         return reply({ count: combined.size - imports.length });
       }
@@ -173,6 +176,7 @@ async function serve(test = false) {
       return reply({ error: e instanceof SyntaxError ? '无法识别文件' : e.message }, 400);
     }
   });
+  server.on('close', () => duo.close());
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   origin = 'http://127.0.0.1:' + server.address().port;
   const address = origin + '/#' + token;
@@ -189,12 +193,25 @@ async function serve(test = false) {
   wnd.unref();
   if (process.send) process.send('ready', () => process.disconnect());
   setInterval(() => {
-    if (Date.now() - last > 180000) process.exit(0);
+    if (!duo.busy() && Date.now() - last > 180000) process.exit(0);
   }, 15000).unref();
 }
 async function main(mode) {
-  if (mode === 'open') {
-    let child = cp.fork(__filename, ['serve'], {
+  if (mode === 'open' || mode === 'open-project') {
+    let args = ['serve'];
+    if (mode === 'open-project') {
+      const raw = process.argv[3];
+      if (!raw || !path.isAbsolute(raw)) throw Error('请指定明确的项目目录绝对路径');
+      const project = fs.realpathSync(raw);
+      if (
+        !fs.statSync(project).isDirectory() ||
+        project === path.parse(project).root ||
+        project === require('node:os').homedir()
+      )
+        throw Error('请选择具体项目目录');
+      args.push(project);
+    }
+    let child = cp.fork(__filename, args, {
       detached: true,
       windowsHide: true,
       stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
@@ -212,8 +229,12 @@ async function main(mode) {
     child.on('exit', () => process.exit(1));
     return;
   }
-  if (mode === 'serve') return serve();
-  const [acc] = await Promise.all([mode === 'local' ? null : d.cloud(), d.scan()]);
+  if (mode === 'serve') return serve(false, process.argv[3] || null);
+  const [acc, ag] = await Promise.all([
+    mode === 'local' ? null : d.cloud(),
+    mode === 'local' ? null : require('./duo.cjs').gemini(),
+    d.scan(),
+  ]);
   let s = d.state(),
     current = s.choices.find((x) => x.key === s.target),
     last = current?.last;
@@ -242,6 +263,7 @@ async function main(mode) {
       : null,
     account: acc && { ...acc, days: acc.days.slice(0, 7) },
     warnBelow: prefs.warn,
+    gemini: ag,
   };
   if (mode === 'inline') {
     const dest = process.argv[3];

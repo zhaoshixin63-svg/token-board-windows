@@ -1,4 +1,15 @@
-# Token Board for Windows
+# Token Board 2.0 · 双星协作
+
+Windows 版 ChatGPT 本地 Codex 插件。保留原来的会话、模型、速度、历史、费用五个页面和对话内快照。新增 Antigravity（仅 Gemini）与 ChatGPT/Codex（仅 GPT）的协作台。没有第三个智能体。
+
+- 在 ChatGPT 桌面版的本地 Codex 对话发送「打开双星协作看板」，或双击 open.cmd。完整面板为独立 Edge 应用窗口。
+- 在新建任务中选择 Gemini 规划、Codex 执行，或反向分工。支持让 Gemini 再复核一次，也可以仅用其中一端。默认根据可用余量选择双端或单端。确认派单后才发送任务，使用相应账号额度。
+- 协作以文本和代码回复为交付物。没有自动改工程、执行代码或语义验收。用户可以填入验收关键词。需要另存回复时，在对话中说「为 D:\\项目目录 打开双星协作项目模式」。插件只支持在绑定目录中另存新 Markdown，不覆盖已有文件。
+- 前置条件包括 Windows、Node.js 24+、Codex CLI、Edge 和已登录的 Antigravity CLI。 [Google 官方安装说明](https://antigravity.google/docs/getting-started/?app=antigravity&tab=cli)。本包未包含第三方可执行文件。双击 install.cmd 完成首次安装。同名市场已注册在其他位置时请先备份旧版本，沿用原安装源升级。
+- [详细说明与使用边界](./使用说明.md) · [参考项目与许可](./THIRD_PARTY_NOTICES.md)
+- 运行离线测试请执行  `node --test tests/*.test.cjs`。
+
+## 原有看板功能
 
 **上下文查看器与 Token 看板** 是为 Windows 版 ChatGPT 桌面端本地 Codex 会话制作的简体中文插件。可以在对话里查看交互快照，也可以在单独的实时窗口中跟踪上下文、额度和生成速度。
 

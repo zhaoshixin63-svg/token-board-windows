@@ -25,7 +25,8 @@ function show(i){
  let bar=document.createElement('div'),fill=document.createElement('i');bar.className='tb-track';fill.style.width=(x.budget?Math.min(100,x.n/x.budget*100):0)+'%';bar.append(fill);rows.append(bar)
  line('估计剩余 Token',fmt(a.remaining));line('监控目标',a.goal?fmt(a.goal):'自动');line('会话累计 Token',fmt(a.total))
  }else if(i===1){
- if(!ps.length)line('额度','未提供')
+ if(!ps.length)line('Codex','未提供')
+ if(s.gemini){line('Antigravity · Gemini',s.gemini.status);for(let w of s.gemini.windows)line(w.minutes===300?'5 小时':'每周',fmt(w.left)+'%'+(w.reset?' · '+dt(w.reset*1000)+' 重置':''))}
  for(let p of ps){line('额度池',p.id+(p.stop?' · 已达限制':''));for(let m of new Set([300,10080,...p.windows.map(w=>w.minutes)])){
  let w=p.windows.find(x=>x.minutes===m)
  line(m===300?'5 小时':m===10080?'每周':m+' 分钟',w?.left==null?'未提供':w.reset&&w.reset*1000<s.time?'需刷新':fmt(w.left)+'%'+(w.reset?' · '+dt(w.reset*1000)+' 重置':''))

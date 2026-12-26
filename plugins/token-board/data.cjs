@@ -47,11 +47,10 @@ function limits(p) {
 function cloud() {
   return new Promise((resolve) => {
     let exe = path.join(process.env.LOCALAPPDATA || '', 'OpenAI', 'Codex', 'bin', 'codex.exe');
-    const child = cp.spawn(
-      fs.existsSync(exe) ? exe : 'codex.exe',
-      ['app-server', '--listen', 'stdio://'],
-      { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] },
-    );
+    const child = cp.spawn(fs.existsSync(exe) ? exe : 'codex.exe', ['app-server', '--listen', 'stdio://'], {
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
     let data = { at: Date.now(), pools: [], days: [], lifetime: null },
       pending = 2,
       done = false;
@@ -77,8 +76,7 @@ function cloud() {
         if (id === 1 || id === 2) {
           if (id === 1 && r) {
             let all = Object.values(r.rateLimitsByLimitId || {});
-            if (r.rateLimits && !all.some((x) => x.limitId === r.rateLimits.limitId))
-              all.push(r.rateLimits);
+            if (r.rateLimits && !all.some((x) => x.limitId === r.rateLimits.limitId)) all.push(r.rateLimits);
             data.pools = all.filter(Boolean).map(limits);
             data.plan = r.rateLimits?.planType;
           }
@@ -93,7 +91,7 @@ function cloud() {
       } catch {}
     });
     send('initialize', 0, {
-      clientInfo: { name: 'token_board', version: '1.0.0' },
+      clientInfo: { name: 'token_board', version: '2.0.0' },
       capabilities: { experimentalApi: true },
     });
   });
@@ -213,8 +211,7 @@ async function parse(file) {
           p = a.rate_limits;
         if (info) {
           let sig = JSON.stringify(info.total_token_usage || info.last_token_usage);
-          if (!hasRecords && sig !== prev && !compact)
-            add(info.last_token_usage, at, model, at + '-' + sig);
+          if (!hasRecords && sig !== prev && !compact) add(info.last_token_usage, at, model, at + '-' + sig);
           if (compact && sig !== prev && !hasRecords) compact = false;
           prev = sig;
           s.budget = info.model_context_window || s.budget;
@@ -226,15 +223,12 @@ async function parse(file) {
         if (p) {
           let v = limits(p);
           s.pools[v.id] = { ...v, at };
-          if (info && model !== '未知' && s.last && s.last.at >= started)
-            s.map[model] = { id: v.id, at };
+          if (info && model !== '未知' && s.last && s.last.at >= started) s.map[model] = { id: v.id, at };
         }
       }
       if (
         k === 'error' &&
-        (/model[_ ](access_denied|not_allowed|permission_denied)/i.test(
-          JSON.stringify(a.codex_error_info),
-        ) ||
+        (/model[_ ](access_denied|not_allowed|permission_denied)/i.test(JSON.stringify(a.codex_error_info)) ||
           /do not have access to (this|the) model|model is not supported when using codex with|model is not enabled for your (account|workspace)/i.test(
             a.message || '',
           ))
@@ -283,10 +277,7 @@ async function scan() {
 }
 async function history() {
   if (progress?.running) return;
-  let paths = [
-    ...live().filter((p) => p.endsWith('.zst')),
-    ...files(path.join(home, 'archived_sessions')),
-  ]
+  let paths = [...live().filter((p) => p.endsWith('.zst')), ...files(path.join(home, 'archived_sessions'))]
     .sort()
     .reverse();
   progress = { running: true, total: paths.length, done: 0 };
