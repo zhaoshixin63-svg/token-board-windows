@@ -1,0 +1,23 @@
+# Private and generated files
+.env
+.env.*
+.codex/
+auth.json
+config.toml
+*.jsonl
+*.zst
+*.sqlite*
+*.log
+*.tmp
+*.zip
+TokenBoard-*.json
+token-board-*.html
+device.json
+prefs-*.json
+import-*.json
+metrics-*/
+data/
+work/
+node_modules/
+.DS_Store
+Thumbs.db
