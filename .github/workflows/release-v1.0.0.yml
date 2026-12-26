@@ -1,0 +1,57 @@
+name: Publish Token Board v1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.0.0.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'zhaoshixin63-svg/token-board-windows' && github.event.before == '2279c51a9537fe23f7b584d1dcf5b2375b40e36c'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SOURCE: 2279c51a9537fe23f7b584d1dcf5b2375b40e36c
+      ZIP: token-board-windows-v1.0.0.zip
+    steps:
+      - name: Verify and package the reviewed source tree
+        run: |
+          set -euo pipefail
+          git init source
+          git -C source fetch --depth=1 https://github.com/zhaoshixin63-svg/token-board-windows.git "$SOURCE"
+          git -C source checkout --detach "$SOURCE"
+          test "$(git -C source rev-parse HEAD)" = "$SOURCE"
+          node --test source/tests/token-board.test.cjs
+          git -C source archive --format=zip --prefix=token-board-windows/ "$SOURCE" > "$ZIP"
+          unzip -t "$ZIP"
+          sha256sum "$ZIP" > "$ZIP.sha256"
+          cat > notes.md <<'NOTES'
+          ## 上下文查看器与 Token 看板
+          
+          首个 Windows 正式版，支持 ChatGPT 桌面端的本地 Codex 会话和简体中文面板。
+          
+          ### 安装
+          1. 在下方 Assets 下载 **token-board-windows-v1.0.0.zip**，完整解压到固定目录，保留隐藏文件夹。
+          2. 双击 `install.cmd`，确认出现 `installed, enabled`。
+          3. 重新打开 ChatGPT，在新的本地 Codex 对话中输入「查看 Token 看板」或「打开实时 Token 看板」。
+          
+          需要支持本地插件的 Windows 版 ChatGPT、Codex CLI、Node.js 24 或更高版本和 Microsoft Edge。优先使用客户端随附的 Node.js。
+          
+          ### 主要功能
+          - 查看最近请求的上下文预算、估计余量及各模型的监控目标。
+          - 查看可用的共享额度、重置时间与低额度提醒。
+          - 比较首 Token 延迟、整轮输出速度与历史表现。
+          - 查看用量热力图、账号汇总和 API 费用估算，支持手动导入其他设备的统计。
+          
+          完整实时面板在独立窗口显示。额度窗口和账号统计以服务返回为准。监控目标不会修改实际请求预算，预估费用仅供参考。
+          
+          [使用说明与隐私说明](https://github.com/zhaoshixin63-svg/token-board-windows/blob/v1.0.0/使用说明.md)
+          NOTES
+      - name: Upload assets to a draft before publishing the stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: zhaoshixin63-svg/token-board-windows
+        run: |
+          set -euo pipefail
+          gh release create v1.0.0 "$ZIP" "$ZIP.sha256" --draft --target "$SOURCE" --title "Token Board v1.0.0 · Windows 上下文查看器与 Token 看板" --notes-file notes.md
+          gh release edit v1.0.0 --draft=false --prerelease=false --latest
